@@ -95,3 +95,6 @@ ver2/hardware/基板分割_0827/TB04_carry/
 !ver2/hardware/基板分割_0827/TB04addr8bit_*/TB04addr8bit_*.pdf
 !ver1/hardware/4bit-addr/TB04addr4bitVer3.pdf
 !ver1/hardware/logicAnalyzer/logicAnalyzer.pdf
+
+# 入出力ユニットのai-review用ネットリスト（生成物）
+peripherals/ver2_*/*.xml
