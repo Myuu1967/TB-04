@@ -56,9 +56,9 @@ text(20, 38, 'TB-04 ver2 ブロック図', 24, 'bold')
 text(290, 38, 'データ 4bit × アドレス 8bit・1命令＝4クロック（FCH1 → FCH2 → DCR → EXE）', 13, 'normal', SUB)
 
 # ---- 基板 ----
-board('if', 20, 60, 330, 870, 'IF板', '')
-board('ctrl', 370, 60, 940, 870, '制御板', '')
-board('alu', 1330, 60, 470, 870, '演算板', '')
+board('if', 20, 60, 330, 870, 'IF基板', '')
+board('ctrl', 370, 60, 940, 870, '制御基板', '')
+board('alu', 1330, 60, 470, 870, '演算基板', '')
 # ケーブル
 for x, t in ((360, '40ピン'), (1320, '40ピン＋20ピン')):
     a(f'<rect x="{x-6}" y="66" width="12" height="40" fill="#999" rx="2"/>')
@@ -68,10 +68,10 @@ text(1320, 137, '20ピンは180°ひねる', 10, 'normal', SUB, 'middle')
 
 R = {1: 150, 2: 290, 3: 430, 4: 570, 5: 710}   # 行の上端
 BH = 90
-C = {1: 395, 2: 700, 3: 1005}                 # 制御板の列
+C = {1: 395, 2: 700, 3: 1005}                 # 制御基板の列
 CW = 230
 
-# ---- IF板 ----
+# ---- IF基板 ----
 block('if', 45, R[1], 270, BH, 'クロック・リセット', '74HC14 ＋ 外付け clock4096（74HC04・4040）',
       ['水晶（32.768kHz）は不使用', '→ CLK_CPU・~RST'])
 block('if', 45, R[3], 270, BH, 'OUTポート ×4', '74HC377 ×4',
@@ -79,7 +79,7 @@ block('if', 45, R[3], 270, BH, 'OUTポート ×4', '74HC377 ×4',
 block('if', 45, R[4], 270, BH, 'INポート ×4', '74HC244 ×4（DIPスイッチ／外部入力）',
       ['選ばれたポートが MD を駆動', '表示: IN 4桁'])
 
-# ---- 制御板 ----
+# ---- 制御基板 ----
 block('ctrl', C[1], R[1], CW, BH, '位相発生', '74HC161・74HC238', ['FCH1 / FCH2 / DCR / EXE'])
 a(f'<rect x="{C[2]}" y="{R[1]}" width="{C[3]+CW-C[2]}" height="{BH}" rx="6" fill="none" stroke="#888" stroke-dasharray="5,4"/>')
 text(C[2] + 12, R[1] + 24, '相信号（FCH1・FCH2・DCR・EXE）と CLK_CPU・~RST は全ブロックへ（線は省略）', 12, 'normal', SUB)
@@ -108,7 +108,7 @@ block('ctrl', C[3], R[3], CW, BH, 'Riアドレス選択', '74HC157',
 block('ctrl', C[3], R[4], CW, BH, 'Yラッチ・Yドライバ', '74HC273・74HC244 ×2',
       ['DI → MD（ST・PUSH・OUT）', 'PC_Q → MD（CALL の戻り番地）'])
 
-# ---- 演算板 ----
+# ---- 演算基板 ----
 AX, AW = 1355, 420
 block('alu', AX, R[1], AW, BH, 'デコーダROM（ALU用）＋ ラッチ', '28C256・74HC273',
       ['OPC・OPR0-3・C/Z → alu_code0-3（→ ALU ROM）', 'SEL_A・SEL_B・SEL_IMM（→ ALU入力MUX）／表示: alu_code 1桁'])
@@ -152,10 +152,10 @@ wire([(32, MY), (32, R[3] + 30), (45, R[3] + 30)]); dot(32, MY)
 # 命令レジスタ → デコーダ, → Riアドレス
 wire([(C[2] + CW, R[2] + 25), (C[3], R[2] + 25)]); label(C[2] + CW + 4, R[2] + 18, 'OPC・OPR0-3', size=10)
 wire([(C[2] + CW, R[2] + 70), (965, R[2] + 70), (965, R[3] + 45), (C[3], R[3] + 45)]); label(C[2] + CW - 2, R[2] + 104, 'OPR0-2・OPR8-10', size=10, anchor='end')
-# 命令レジスタ → OPR4-11（PC・アドレス源・演算板へ）は注記
+# 命令レジスタ → OPR4-11（PC・アドレス源・演算基板へ）は注記
 text(C[2] + 10, R[3] + 22, 'OPR4-11（byte2）は', 11, 'normal', SUB)
 text(C[2] + 10, R[3] + 38, 'PC の分岐先・mAddr・', 11, 'normal', SUB)
-text(C[2] + 10, R[3] + 54, '演算板の即値へ（線は省略）', 11, 'normal', SUB)
+text(C[2] + 10, R[3] + 54, '演算基板の即値へ（線は省略）', 11, 'normal', SUB)
 # 領域デコード ← A
 wire([(950, AY), (950, R[4] + 45), (C[2] + CW, R[4] + 45)]); dot(950, AY)
 # RAM ← A, RAM ↔ MD
@@ -166,7 +166,7 @@ wire([(880, AY + 6), (880, MY)], arrow_end=True); dot(880, MY)
 wire([(1120, R[4] + BH), (1120, AY - 6)], arrow_end=False); hop(1120, AY); wire([(1120, AY + 6), (1120, MY)]); dot(1120, MY)
 # Riアドレス → レジスタ（sel_a）
 wire([(C[3] + CW, R[3] + 45), (1300, R[3] + 45), (1300, R[2] + 25), (AX, R[2] + 25)]); label(1240, R[3] + 38, 'sel_a0-2', size=10)
-# 演算板内の流れ
+# 演算基板内の流れ
 wire([(AX + 140, R[2] + BH), (AX + 140, R[3])]); label(AX + 146, R[3] - 14, 'R0-R7', size=10)
 wire([(AX + 140, R[3] + BH), (AX + 140, R[4])]); label(AX + 146, R[4] - 14, 'DOa・DOb', size=10)
 wire([(AX + 140, R[4] + BH), (AX + 140, R[5])]); label(AX + 146, R[5] - 14, 'alu_a・alu_b', size=10)
@@ -178,9 +178,9 @@ wire([(1340, R[4] + 30), (C[3] + CW, R[4] + 30)]); dot(1340, R[4] + 30); label(1
 wire([(1790, MY), (1790, R[4] + 45), (AX + AW, R[4] + 45)]); dot(1790, MY)
 
 # 凡例・注記
-text(20, 960, '実機での変更（回路図には未反映）: クロックは外付け clock4096 から CLK_CPU へ（IF板の水晶発振は不使用）／'
-     '制御板 U1509 の 9番ピンに RC 遅延（1kΩ＋220pF・~WE_RAM の誤書込対策）', 12, 'normal', SUB)
-text(20, 980, '7セグ表示 17台: 制御板 8桁（OPC・OPR 4・MD 2・PC_Q 2）／演算板 1桁（alu_code）／IF板 8桁（OUT 4・IN 4）', 12, 'normal', SUB)
+text(20, 960, '実機での変更（回路図には未反映）: クロックは外付け clock4096 から CLK_CPU へ（IF基板の水晶発振は不使用）／'
+     '制御基板 U1509 の 9番ピンに RC 遅延（1kΩ＋220pF・~WE_RAM の誤書込対策）', 12, 'normal', SUB)
+text(20, 980, '7セグ表示 17台: 制御基板 8桁（OPC・OPR 4・MD 2・PC_Q 2）／演算基板 1桁（alu_code）／IF基板 8桁（OUT 4・IN 4）', 12, 'normal', SUB)
 text(20, 1000, 'バスはどちらも三態で、A は mAddr・PC・SP・I/O、MD は命令ROM・RAM・INポート・Yドライバのうち1つだけが駆動する。線は主な流れだけを描き、各ブロックの入出力は枠内に書いた。', 12, 'normal', SUB)
 a('</svg>')
 open(sys.argv[1], 'w', encoding='utf-8').write('\n'.join(out))

@@ -13,7 +13,7 @@ ver1 の 10Hz 版（[`../../ver1/pico_codes/`](../../ver1/pico_codes/)）を元�
 
 入力は 5V 系なので分圧抵抗（1kΩ + 2kΩ）経由で Pico へ。UART0（GP0=TX / GP1=RX、115200bps）を USB シリアル変換で PC へつなぎます。
 
-| Pico | ch | 信号 | 測定点（制御板） |
+| Pico | ch | 信号 | 測定点（制御基板） |
 |---|---|---|---|
 | GP2 | CH0 | `CLK_CPU` | `U501`-8 |
 | GP3 | CH1 | `~WE_RAM` | `U1101`-21 |
@@ -24,7 +24,7 @@ ver1 の 10Hz 版（[`../../ver1/pico_codes/`](../../ver1/pico_codes/)）を元�
 
 GP3・GP4 を付け替え、PC 側を `python logicAnalyzer.py --yen 4` で起動します。トリガーは「`~YEN_PC` = L のあいだの `CLK↑`」になり、CALL の EXE 末だけを取り込みます（バンク 12 なら 04・08・96・98 の 4 回）。
 
-| Pico | 信号 | 測定点（制御板） |
+| Pico | 信号 | 測定点（制御基板） |
 |---|---|---|
 | GP2 | `CLK_CPU` | `U501`-8 |
 | GP3 | `PC_Q5` | `U1103`-15 |
