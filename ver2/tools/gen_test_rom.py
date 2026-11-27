@@ -322,9 +322,9 @@ DEMO_BANKS = [
     ('calc_normal', demo('calc_normal', clear=False), 'キーパッド(IN0/IN1)・四則・1キー1桁'),
     ('calc_rpn', demo('calc_rpn', clear=False), 'キーパッド・逆ポーランド・＋−×'),
     ('ecosystem', demo('ecosystem', clear=False), 'キー 1=植える 2=狩る 0=最初から・2048Hz'),
-    ('melody', demo('melody', clear=False), 'OUT0→Pico で音と光・1024Hz'),
+    ('ramen_charumera', demo('ramen_charumera', clear=False), 'キーで開始・OUT2・3に20→00・チャルメラ(OUT0→Pico)・1024Hz'),
 ]
-# 外したもの（programs.py には残る）: ramen_timer・sec_count（何分も見ないと分からない時間もの。
+# 外したもの（programs.py には残る）: melody（きらきら星＝11-28にramen_charumeraへ差し替え）・ramen_timer・sec_count（何分も見ないと分からない時間もの。
 # ラーメンタイマーは ver1 実機で見せられる）・calc（calc_normal/calc_rpn に置き換え）
 
 
