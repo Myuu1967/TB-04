@@ -168,6 +168,30 @@ def print_text():
                 print(f'  {r["addr"]:02X}  {r["code"]}  {r["label"]:<8} {r["ins"]:<16} {r["cm"]}')
 
 
+# 1ページ目の一覧の「内容・クロック」（TB-04ver2_デモROMバンク表.docx の1ページ目から）。
+# ない名前は DEMO_BANKS の説明とクロック「—」で出す。
+BANK_TABLE = {
+    'showcase': ('命令表示4桁に単語→10進4桁カウンタ', '4Hzで単語→1kHzでカウンタ'),
+    'counter': ('4bitカウンタ（0〜F巡回）', '4〜32Hz'),
+    'led_flow': ('流れるLED（8コマ／4コマ）', '4〜32Hz'),
+    'fibonacci': ('フィボナッチ数列 mod 16・周期24', '4〜32Hz'),
+    'life_ca': ('4セルの1次元セルオートマトン・周期15', '4〜32Hz'),
+    'pred_prey': ('捕食者と被食者の個体数振動・周期6', '4〜32Hz'),
+    'kakezan': ('4×4の掛け算表（16個の積を出して停止）', '4〜32Hz'),
+    'hanoi': ('ハノイの塔4枚（再帰）', '512Hz（1手約1秒）'),
+    'ishitori': ('石取り（CPUは必勝法）', '1024Hz'),
+    'kaprekar': ('カプレカ数（6174に着くまで）', '1024Hz'),
+    'rule_ca': ('16セルのセルオートマトン Rule90/30', '1024Hz（約0.8秒/世代）'),
+    'collatz': ('コラッツの3n+1（16bit）', '1024Hz（1手約0.5秒）'),
+    'calc_normal': ('ふつうの計算機（四則・結果0〜255）', '1024Hz'),
+    'calc_rpn': ('逆ポーランド記法の計算機（＋−×）', '1024Hz'),
+    'ecosystem': ('生態系ゲーム（草食と肉食の数）', '2048Hz'),
+    'melody': ('音と光（きらきら星・Picoが音源とNeoPixel）', '1024Hz'),
+    'ramen_charumera': ('ラーメンタイマー＋チャルメラ（キーで開始・20秒・Picoが音源とNeoPixel）',
+                        '1024Hz（1カウント約1秒）'),
+}
+
+
 def make_docx(path):
     """python-docx で A4 縦。日本語は rFonts の eastAsia を明示しないと MS 明朝等に化ける。"""
     from docx import Document
@@ -263,20 +287,24 @@ def make_docx(path):
     para(d, '表記: IN Ri,ポート／OUT ポート,Ri／OUTI ポート,即値／LD Ri,[番地]／ST [番地],Ri／'
             'STI [番地],即値。即値は10進。ADD・SUB は桁上げ付き（CLC＝C を0・SEC＝C を1 にしてから）。'
             '分岐先はラベル名で書いた。; で始まる行は直後の命令の説明。', 9, space_after=6)
-    # 目次（バンク一覧）
-    t = d.add_table(rows=1, cols=3)
+    # 目次（バンク一覧）＝内容とクロックは BANK_TABLE（TB-04ver2_デモROMバンク表.docx の1ページ目）
+    t = d.add_table(rows=1, cols=4)
     t.style = 'Table Grid'
     t.alignment = WD_TABLE_ALIGNMENT.CENTER
-    widths = (Mm(18), Mm(30), Mm(132))
-    for c, w, h in zip(t.rows[0].cells, widths, ('バンク', '名前', '内容')):
+    widths = (Mm(16), Mm(32), Mm(82), Mm(50))
+    for c, w, h in zip(t.rows[0].cells, widths, ('バンク', '名前', '内容', 'クロック')):
         c.width = w
         cell_text(c, h, 9, True)
         shade(c, 'D9D9D9')
     for idx, (name, _fn, note) in enumerate(g.DEMO_BANKS):
+        what, clock = BANK_TABLE.get(name, (note, '—'))
         cs = t.add_row().cells
-        for c, w, v in zip(cs, widths, (f'{idx}（{idx:X}）', name, note)):
+        for c, w, v in zip(cs, widths, (f'{idx}（{idx:X}）', name, what, clock)):
             c.width = w
             cell_text(c, v, 9)
+    para(d, '', 4)
+    para(d, '入力は16キーのキーパッドだけ（コード0〜F→IN0・押下DA→IN1 bit0）。DIPは全部OFF。', 9, space_after=2)
+    para(d, '1〜6はver1からの移植。1kHzでは速すぎて読めないので4〜32Hzで見る。', 9)
 
     widths = (Mm(11), Mm(14), Mm(18), Mm(32), Mm(105))
     for idx in range(len(g.DEMO_BANKS)):
