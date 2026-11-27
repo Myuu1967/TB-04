@@ -655,6 +655,64 @@ def melody():
     return p, '音と光：きらきら星（OUT0=音程 1〜15・0=休符 → Pico が音と色に変える）'
 
 
+def ramen_charumera():
+    """ラーメンタイマー＋チャルメラ（20秒）。音は melody と同じく OUT0→Pico（soundLight.py そのまま）。
+
+    上段 OUT2 OUT3 に残り秒数（10進2桁）。キーを押して離すと 20→00 と数え、00 でチャルメラを2回。
+    鳴り終わったら 20 に戻ってキー待ち。チャルメラ＝屋台の伝承の節（ソラシーラソー ソラシラソラー）を
+    1オクターブ上（12=ソ 13=ラ 14=シ）で。クロック＝1024Hz（256命令/秒）で1秒≒257命令に合わせた。
+    レジスタ＝R0 待ち・R1 十の位・R2 一の位・R3 秒の待ち回数。
+    """
+    p = Asm()
+    p.OUTI(0, 0); p.OUTI(1, 0)                    # 音を止め、下段右を消す
+    p.label('start')
+    p.MOVI(1, 2); p.MOVI(2, 0)                    # 残り 20 秒
+    p.OUT(2, 1); p.OUT(3, 2)                      # 20 を表示
+    p.label('wk')
+    p.IN(0, 1); p.JZ('wk')                        # キーを待つ（IN1 bit0＝DA）
+    p.label('wr')
+    p.IN(0, 1); p.JNZ('wr')                       # 離したらスタート
+    p.label('tick')
+    p.CALL('sec')                                 # 1秒待つ
+    p.SEC(); p.SUBI(2, 1); p.JC('show')           # 一の位 −1。借りがなければ表示へ
+    p.MOVI(2, 9); p.SEC(); p.SUBI(1, 1)           # 0 から借りた＝一の位 9・十の位 −1
+    p.label('show')
+    p.OUT(2, 1); p.OUT(3, 2)                      # 残り秒数を表示
+    p.MOV(0, 1); p.OR(0, 2); p.JNZ('tick')        # 00 でなければ次の1秒
+    p.CALL('song'); p.CALL('n6'); p.CALL('song')  # 00＝チャルメラを2回（間に休み）
+    p.JMP('start')                                # 20 に戻る
+
+    p.label('song')                               # (音, 拍)。1拍＝8分音符・音0＝休符
+    for n, k in ((12, 1), (13, 1), (14, 3), (13, 1), (12, 4), (0, 2),
+                 (12, 1), (13, 1), (14, 1), (13, 1), (12, 1), (13, 6)):
+        if n:
+            p.OUTI(0, n)                          # 音を出す
+        p.CALL('n%d' % k)                         # k 拍のばす
+    p.RET()                                       # 1回ぶんの終わり
+    for k in range(6, 0, -1):
+        p.label('n%d' % k)                        # n6〜n1＝6〜1拍（下へ落ちて数を減らす）
+        p.CALL('u')                               # 1拍
+    p.OUTI(0, 0)                                  # 音の区切り
+    p.RET()                                       # 戻る
+    p.label('u')                                  # 1拍＝56命令（約0.22秒）
+    p.CALL('h')                                   # 35命令
+    p.MOVI(0, 8); p.JMP('hx')                     # ＋18命令（R0=8 から数える）
+    p.label('h')                                  # 35命令の待ち（R0=0 から16回）
+    p.MOVI(0, 0)                                  # R0=0 から
+    p.label('hx')                                 # R0 を入れて呼べば短い待ち
+    p.CLC()                                       # 数え始め
+    p.label('h0')
+    p.ADDI(0, 1); p.JNC('h0')                     # 16 で C=1
+    p.RET()                                       # 戻る
+    p.label('sec')                                # 1秒の待ち（tick 側と合わせて約257命令）
+    p.MOVI(0, 12); p.CALL('hx')                   # 端数（12命令）
+    p.MOVI(3, 6)                                  # h を6回
+    p.label('s0')
+    p.CALL('h'); p.SEC(); p.SUBI(3, 1); p.JNZ('s0')  # 6回くり返す
+    p.RET()                                       # 戻る
+    return p, 'ラーメンタイマー＋チャルメラ（キーで開始・20秒・OUT0→Pico で音）'
+
+
 # ---------------------------------------------------------------------
 # 計算機2本の共通部品（キー＝MM74C922：コード→IN0・DA→IN1 bit0＝DEVLOG 08-16(2)）
 # キーコード: 0-9=数字 A=＋ B=− C=× D=÷ E=＝/ENT F=C（コード＝値になるようにキーへ貼る）
@@ -785,4 +843,5 @@ PROGRAMS = {
     'calc_rpn': calc_rpn,
     'ecosystem': ecosystem,
     'melody': melody,
+    'ramen_charumera': ramen_charumera,
 }
