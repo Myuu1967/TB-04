@@ -99,3 +99,7 @@ ver2/hardware/基板分割_0827/TB04_carry/
 
 # 入出力ユニットのai-review用ネットリスト（生成物）
 peripherals/ver2_*/*.xml
+
+# ver2 入出力ユニット（今は非公開。履歴はローカルの private/io-units ブランチ）
+peripherals/ver2_Input/
+peripherals/ver2_Output/
