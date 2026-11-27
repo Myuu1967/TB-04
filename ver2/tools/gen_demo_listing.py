@@ -192,6 +192,63 @@ BANK_TABLE = {
 }
 
 
+BANK_DOCX = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'TB-04ver2_デモROMバンク表.docx')
+
+
+def copy_bank_page(d):
+    """TB-04ver2_デモROMバンク表.docx の1ページ目（改ページの手前まで）をそのまま d の先頭に写す。
+
+    表の名前・内容・クロックは DEMO_BANKS と BANK_TABLE で書き直す（バンクの差し替えに追従）。
+    バンク表のファイルがなければ False（呼び出し側が自前の1ページ目を出す）。
+    """
+    import copy
+    from docx import Document
+    from docx.oxml.ns import qn
+    if not os.path.exists(BANK_DOCX):
+        return False
+    src = Document(BANK_DOCX).element.body
+    sect = d.element.body.find(qn('w:sectPr'))
+    for el in src:
+        if el.tag == qn('w:sectPr') or any(br.get(qn('w:type')) == 'page' for br in el.iter(qn('w:br'))):
+            break
+        el = copy.deepcopy(el)
+        # バンク表の既定は段落間隔0・1行、このリストの既定は後10pt・1.15行＝明示しないと間延びする
+        for p in [el] if el.tag == qn('w:p') else el.iter(qn('w:p')):
+            ppr = p.get_or_add_pPr()
+            sp = ppr.find(qn('w:spacing'))
+            if sp is None:
+                sp = ppr.makeelement(qn('w:spacing'), {})
+                ppr.append(sp)
+            for k, v in (('w:after', '0'), ('w:line', '240'), ('w:lineRule', 'auto')):
+                if sp.get(qn(k)) is None:
+                    sp.set(qn(k), v)
+        sect.addprevious(el)
+
+    def put(cell, text):               # 先頭の run の書式を残して文字だけ替える
+        ps = cell.paragraphs
+        for extra in ps[1:]:
+            extra._p.getparent().remove(extra._p)
+        runs = ps[0].runs
+        for r in runs[1:]:
+            r._r.getparent().remove(r._r)
+        if runs:
+            runs[0].text = text
+        else:
+            ps[0].add_run(text)
+
+    for row in d.tables[0].rows[1:]:
+        idx = int(row.cells[0].text.strip())
+        name, _fn, note = g.DEMO_BANKS[idx]
+        what, clock = BANK_TABLE.get(name, (note, '—'))
+        for cell, text in zip(row.cells[1:], (name, what, clock)):
+            put(cell, text)
+    for para_ in d.paragraphs:         # リストでは次ページは使い方ではない
+        for r in para_.runs:
+            if '使い方は次ページ。' in r.text:
+                r.text = r.text.replace('使い方は次ページ。', '')
+    return True
+
+
 def make_docx(path):
     """python-docx で A4 縦。日本語は rFonts の eastAsia を明示しないと MS 明朝等に化ける。"""
     from docx import Document
@@ -281,30 +338,31 @@ def make_docx(path):
             e.text = txt
         r._r.append(e)
 
-    para(d, 'TB-04 ver2 展示用デモROM アセンブリリスト', 16, True, space_after=6)
-    para(d, 'ROM＝tools/demo_rom.bin（gen_test_rom.py --demo）。SW601 の位置＝バンク。'
-            '1命令＝2バイト（4クロック）。番地・コードは16進。', 9, space_after=2)
-    para(d, '表記: IN Ri,ポート／OUT ポート,Ri／OUTI ポート,即値／LD Ri,[番地]／ST [番地],Ri／'
-            'STI [番地],即値。即値は10進。ADD・SUB は桁上げ付き（CLC＝C を0・SEC＝C を1 にしてから）。'
-            '分岐先はラベル名で書いた。; で始まる行は直後の命令の説明。', 9, space_after=6)
-    # 目次（バンク一覧）＝内容とクロックは BANK_TABLE（TB-04ver2_デモROMバンク表.docx の1ページ目）
-    t = d.add_table(rows=1, cols=4)
-    t.style = 'Table Grid'
-    t.alignment = WD_TABLE_ALIGNMENT.CENTER
-    widths = (Mm(16), Mm(32), Mm(82), Mm(50))
-    for c, w, h in zip(t.rows[0].cells, widths, ('バンク', '名前', '内容', 'クロック')):
-        c.width = w
-        cell_text(c, h, 9, True)
-        shade(c, 'D9D9D9')
-    for idx, (name, _fn, note) in enumerate(g.DEMO_BANKS):
-        what, clock = BANK_TABLE.get(name, (note, '—'))
-        cs = t.add_row().cells
-        for c, w, v in zip(cs, widths, (f'{idx}（{idx:X}）', name, what, clock)):
+    if not copy_bank_page(d):         # バンク表.docx がなければ自前の1ページ目
+        para(d, 'TB-04 ver2 展示用デモROM アセンブリリスト', 16, True, space_after=6)
+        para(d, 'ROM＝tools/demo_rom.bin（gen_test_rom.py --demo）。SW601 の位置＝バンク。'
+                '1命令＝2バイト（4クロック）。番地・コードは16進。', 9, space_after=2)
+        para(d, '表記: IN Ri,ポート／OUT ポート,Ri／OUTI ポート,即値／LD Ri,[番地]／ST [番地],Ri／'
+                'STI [番地],即値。即値は10進。ADD・SUB は桁上げ付き（CLC＝C を0・SEC＝C を1 にしてから）。'
+                '分岐先はラベル名で書いた。; で始まる行は直後の命令の説明。', 9, space_after=6)
+        # 目次（バンク一覧）＝内容とクロックは BANK_TABLE（TB-04ver2_デモROMバンク表.docx の1ページ目）
+        t = d.add_table(rows=1, cols=4)
+        t.style = 'Table Grid'
+        t.alignment = WD_TABLE_ALIGNMENT.CENTER
+        widths = (Mm(16), Mm(32), Mm(82), Mm(50))
+        for c, w, h in zip(t.rows[0].cells, widths, ('バンク', '名前', '内容', 'クロック')):
             c.width = w
-            cell_text(c, v, 9)
-    para(d, '', 4)
-    para(d, '入力は16キーのキーパッドだけ（コード0〜F→IN0・押下DA→IN1 bit0）。DIPは全部OFF。', 9, space_after=2)
-    para(d, '1〜6はver1からの移植。1kHzでは速すぎて読めないので4〜32Hzで見る。', 9)
+            cell_text(c, h, 9, True)
+            shade(c, 'D9D9D9')
+        for idx, (name, _fn, note) in enumerate(g.DEMO_BANKS):
+            what, clock = BANK_TABLE.get(name, (note, '—'))
+            cs = t.add_row().cells
+            for c, w, v in zip(cs, widths, (f'{idx}（{idx:X}）', name, what, clock)):
+                c.width = w
+                cell_text(c, v, 9)
+        para(d, '', 4)
+        para(d, '入力は16キーのキーパッドだけ（コード0〜F→IN0・押下DA→IN1 bit0）。DIPは全部OFF。', 9, space_after=2)
+        para(d, '1〜6はver1からの移植。1kHzでは速すぎて読めないので4〜32Hzで見る。', 9)
 
     widths = (Mm(11), Mm(14), Mm(18), Mm(32), Mm(105))
     for idx in range(len(g.DEMO_BANKS)):
