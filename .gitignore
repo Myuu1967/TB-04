@@ -72,6 +72,8 @@ peripherals/7segIF/DEVLOG.md
 peripherals/clock4096/DEVLOG.md
 ver2/ver2設計仕様ドラフト.md
 ver3/ver3仕様草案.md
+# ver3 のシミュレータは当面非公開（2026-12-01）
+ver3/sim/
 ver2/ver2_ISA.csv
 # ver2 の GUI シミュレータは非公開（BOOTH での配布を検討）。sim の他と tools は 2026-11-08 に公開
 ver2/sim/sim_TB04ver2_GUI.py
